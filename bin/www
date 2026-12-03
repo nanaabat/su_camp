@@ -1,90 +1,87 @@
 #!/usr/bin/env node
 
-/**
- * Module dependencies.
- */
+require('dotenv').config();
 
-var app = require('../app');
-var debug = require('debug')('su-camp:server');
-var http = require('http');
+const http = require('http');
+const debug = require('debug')('su-camp:server');
+const app = require('../app');
+const { connect } = require('../db');
+const { ensureAdminFromEnv } = require('../lib/admin');
 
-/**
- * Get port from environment and store in Express.
- */
+const REQUIRED = ['MONGODB_URI', 'JWT_SECRET'];
 
-var port = normalizePort(process.env.PORT || '3000');
-app.set('port', port);
-
-/**
- * Create HTTP server.
- */
-
-var server = http.createServer(app);
-
-/**
- * Listen on provided port, on all network interfaces.
- */
-
-server.listen(port);
-server.on('error', onError);
-server.on('listening', onListening);
-
-/**
- * Normalize a port into a number, string, or false.
- */
+function missingConfig() {
+  return REQUIRED.filter((key) => !process.env[key]);
+}
 
 function normalizePort(val) {
-  var port = parseInt(val, 10);
-
-  if (isNaN(port)) {
-    // named pipe
-    return val;
-  }
-
-  if (port >= 0) {
-    // port number
-    return port;
-  }
-
+  const port = parseInt(val, 10);
+  if (Number.isNaN(port)) return val;
+  if (port >= 0) return port;
   return false;
 }
 
-/**
- * Event listener for HTTP server "error" event.
- */
+const port = normalizePort(process.env.PORT || '3000');
+app.set('port', port);
+
+const server = http.createServer(app);
 
 function onError(error) {
-  if (error.syscall !== 'listen') {
-    throw error;
+  if (error.syscall !== 'listen') throw error;
+  const bind = typeof port === 'string' ? `Pipe ${port}` : `Port ${port}`;
+  if (error.code === 'EACCES') {
+    console.error(`${bind} requires elevated privileges`);
+    process.exit(1);
   }
-
-  var bind = typeof port === 'string'
-    ? 'Pipe ' + port
-    : 'Port ' + port;
-
-  // handle specific listen errors with friendly messages
-  switch (error.code) {
-    case 'EACCES':
-      console.error(bind + ' requires elevated privileges');
-      process.exit(1);
-      break;
-    case 'EADDRINUSE':
-      console.error(bind + ' is already in use');
-      process.exit(1);
-      break;
-    default:
-      throw error;
+  if (error.code === 'EADDRINUSE') {
+    console.error(`${bind} is already in use`);
+    process.exit(1);
   }
+  throw error;
 }
-
-/**
- * Event listener for HTTP server "listening" event.
- */
 
 function onListening() {
-  var addr = server.address();
-  var bind = typeof addr === 'string'
-    ? 'pipe ' + addr
-    : 'port ' + addr.port;
-  debug('Listening on ' + bind);
+  const addr = server.address();
+  const bind = typeof addr === 'string' ? `pipe ${addr}` : `port ${addr.port}`;
+  debug(`Listening on ${bind}`);
+  console.log(`su-camp listening on ${bind}`);
 }
+
+async function start() {
+  const missing = missingConfig();
+  if (missing.length) {
+    console.error(`Missing environment variables: ${missing.join(', ')}`);
+    process.exit(1);
+  }
+  if (process.env.JWT_SECRET.length < 24) {
+    console.error('JWT_SECRET must be at least 24 characters');
+    process.exit(1);
+  }
+
+  await connect(process.env.MONGODB_URI);
+  const admin = await ensureAdminFromEnv();
+  if (admin.skipped) {
+    console.warn('ADMIN_USERNAME and ADMIN_PASSWORD are unset. Admin login will fail until both are set.');
+  } else if (admin.created) {
+    console.log(`Admin account ready for ${process.env.ADMIN_USERNAME}`);
+  }
+
+  server.listen(port);
+  server.on('error', onError);
+  server.on('listening', onListening);
+}
+
+function shutdown() {
+  server.close(() => {
+    const mongoose = require('mongoose');
+    mongoose.connection.close(false).then(() => process.exit(0)).catch(() => process.exit(0));
+  });
+}
+
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
+
+start().catch((err) => {
+  console.error(err.message || err);
+  process.exit(1);
+});

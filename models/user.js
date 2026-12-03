@@ -1,23 +1,30 @@
 const mongoose = require('mongoose');
+const { GENDERS, EDUCATIONS } = require('../lib/constants');
+
 const Schema = mongoose.Schema;
 
 const User = new Schema({
   name: {
     type: String,
-    required: [true, 'Name is required']
+    required: [true, 'Name is required'],
+    trim: true,
+    maxlength: 80
   },
   age: {
     type: Number,
-    required: true
+    required: true,
+    min: 1,
+    max: 120
   },
   gender: {
     type: String,
     required: true,
-    enum: ['m', 'male', 'f', 'female']
+    enum: GENDERS
   },
   education: {
     type: String,
-    enum: ['bs', 'lp', 'up', 'jhs', 'shs', 'coll', 'none']
+    enum: EDUCATIONS,
+    default: 'none'
   },
   hobbies: [
     {
@@ -26,7 +33,18 @@ const User = new Schema({
   ],
   house: {
     type: Schema.Types.ObjectId,
-    ref: 'House'
+    ref: 'House',
+    default: null
+  },
+  assignment: {
+    score: Number,
+    age: Number,
+    education: Number,
+    hobbies: Number
+  },
+  sample: {
+    type: Boolean,
+    default: false
   }
 });
 
