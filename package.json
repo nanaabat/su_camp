@@ -1,26 +1,29 @@
 {
   "name": "su-camp",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
+  "description": "Housing API for the SU Camp app. Assigns attendees to gendered houses by age, education, and hobbies.",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node ./bin/www",
-    "dev": "nodemon"
+    "dev": "node --watch bin/www",
+    "test": "node --test --test-timeout 120000",
+    "seed": "node seed/sample.js"
   },
   "dependencies": {
-    "async": "^2.6.1",
-    "bluebird": "^3.5.1",
-    "cookie-parser": "~1.4.3",
-    "cors": "^2.8.4",
-    "debug": "~2.6.9",
-    "dotenv": "^6.0.0",
-    "express": "~4.16.0",
-    "http-errors": "~1.6.2",
-    "mongoose": "^5.2.7",
-    "morgan": "~1.9.0"
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "debug": "^4.4.3",
+    "dotenv": "^16.6.1",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "mongoose": "^8.19.3",
+    "morgan": "^1.10.1"
   },
-  "nodemonConfig": {
-    "ignore": [
-      "public"
-    ]
+  "devDependencies": {
+    "mongodb-memory-server": "^10.4.0",
+    "supertest": "^7.1.4"
   }
 }

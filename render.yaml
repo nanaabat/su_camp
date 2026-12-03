@@ -1,0 +1,22 @@
+# Render Blueprint. https://render.com/docs/blueprint-spec
+# The owner connects this repo and fills the sync:false variables during setup.
+services:
+  - type: web
+    name: su-camp-api
+    runtime: docker
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false
+      - key: SEED_SAMPLE_DATA
+        value: "false"
